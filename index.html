@@ -8496,7 +8496,7 @@ Object.assign(UI, {
   sh_fd_isl_pu: ["تطهير التوزيعات يكون حسب نسبة التطهير اللي ينشرها الصندوق.", "Purify distributions using the ratio the fund publishes."],
   sh_fd_isl_note: ["للاطلاع والاستثمار الطويل بس، مو توصية تداول.", "For information and long-term investing only, not a trading recommendation."],
   sh_aw_h: ["حكم عوائد", "Awaed ruling"], sh_fl_h: ["حكم فلترنا", "Filterna ruling"],
-  sh_top_pu: ["نسبة التطهير المعتمدة (الأعلى)", "Purification used (highest)"], sh_from: ["من", "from"],
+  sh_top_pu: ["نسبة التطهير المعتمدة", "Purification used"], sh_from: ["من", "from"],
   sh_src_yaqeen: ["يقين", "Yaqeen"], sh_src_chartidea: ["شارت آيديا", "Chart Idea"], sh_src_awaed: ["عوائد", "Awaed"], sh_src_filterna: ["فلترنا", "Filterna"], sh_aw_part: ["سهم جزئي (دخل مختلط)", "Partial (mixed income)"],
   sh_refs_used: ["يقين ما يغطي هذا السهم، فاعتمدنا شارت آيديا وعوائد: لازم الاثنين يقولون متوافق، ونسبة التطهير ناخذ الأعلى منهم (الأحوط).", "Yaqeen doesn't cover this share, so Chart Idea and Awaed are used: both must say compliant, and the higher purification ratio applies."],
   sh_go: ["افحص السهم في المنصة نفسها", "Check this share on the source platform"],
@@ -8750,7 +8750,9 @@ function usVerdict(s) {
   // الحكم من يقين أو عوائد أو هيئة الصندوق. شارت آيديا للتطهير بس، وفلترنا للاطلاع.
   const RULE = { yaqeen: 1, awaed: 1, fund: 1 }, PURIFY = { yaqeen: 1, awaed: 1, chartidea: 1 };
   const ok = src.filter((x) => x.st === "ok" && RULE[x.k]);
-  const ps = src.filter((x) => x.p != null && PURIFY[x.k]); // أعلى نسبة تطهير (الأحوط) ومعها اسم مصدرها
+  // (ج): أعلى نسبة من عوائد/شارت آيديا إذا السهم عندهم، ويقين بس للي ما يغطونه (نسب يقين أعلى بكثير من البقية)
+  const pr = src.filter((x) => x.p != null && PURIFY[x.k] && x.k !== "yaqeen");
+  const ps = pr.length ? pr : src.filter((x) => x.p != null && x.k === "yaqeen");
   const top = ps.length ? ps.reduce((a, b) => (b.p > a.p ? b : a)) : null;
   if (ok.length) { return { st: "ok", src: ok.map((x) => x.k).join(","), n: ok.length, split: ok.length < src.filter((x) => RULE[x.k]).length, kind: fd && fd.kind, p: top ? top.p : null, pk: top ? top.k : null }; }
   const rs = src.filter((x) => RULE[x.k]);
