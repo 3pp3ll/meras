@@ -6250,6 +6250,30 @@ document.addEventListener("click", (e) => {
 
 /* أول ما تنفتح صفحة الرموز نجيب الأسعار */
 setInterval(() => { if (typeof route === "function" && route() === "symbols" && !SYQ.tried && typeof HOSTED !== "undefined" && HOSTED && CFG.token) { SYQ.tried = true; syLoadQuotes().then(() => syRedraw()); } }, 600);
+
+/* تحديث تلقائي وقت السوق السعودي: مواعيد GitHub المجدولة تتأخر ساعات (كانت تشتغل بعد الإقفال)،
+   فلما يكون مراس مفتوح عند المالك أثناء التداول (الأحد–الخميس 10:00–15:30 الرياض) نشغّل
+   سحب الأسعار بأنفسنا: الأسعار اللحظية كل 30 دقيقة، وأسعار قائمتك كل ساعة، ونعيد التحميل بعدها. */
+const MKT_AUTO = { q: "meras.autoq", p: "meras.autop" };
+function mktOpenRiyadh() {
+  const d = new Date(Date.now() + 3 * 3600 * 1000), wd = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return wd <= 4 && m >= 600 && m <= 930;
+}
+async function mktAutoTick() {
+  if (!(typeof HOSTED !== "undefined" && HOSTED && CFG.token) || document.visibilityState === "hidden" || !mktOpenRiyadh()) return;
+  if (typeof v2Own === "function" && !v2Own()) return;
+  const now = Date.now(), get = (k) => { try { return +localStorage.getItem(k) || 0; } catch (e) { return now; } };
+  const fire = async (wf, key) => {
+    try { localStorage.setItem(key, String(now)); } catch (e) { return false; }
+    try { const r = await fetch("https://api.github.com/repos/" + encodeURIComponent(CFG.owner) + "/" + encodeURIComponent(CFG.repo) + "/actions/workflows/" + wf + "/dispatches", { method: "POST", headers: { Authorization: "Bearer " + CFG.token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, body: JSON.stringify({ ref: "main" }) }); return r.status === 204; } catch (e) { return false; }
+  };
+  let any = false;
+  if (now - get(MKT_AUTO.q) > 29 * 60000) any = (await fire("quotes.yml", MKT_AUTO.q)) || any;
+  if (now - get(MKT_AUTO.p) > 59 * 60000) any = (await fire("prices.yml", MKT_AUTO.p)) || any;
+  if (any) setTimeout(async () => { try { if (await syLoadQuotes()) syRedraw(); } catch (e) {} if (typeof loadPrices === "function") loadPrices(true); }, 4 * 60000);
+}
+setTimeout(mktAutoTick, 8000); setInterval(mktAutoTick, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mktAutoTick(); });
 /* ===== مِراس: دليل المؤشرات ===== */
 Object.assign(UI, {
   il_title: ["دليل المؤشرات", "Indicator guide"],
