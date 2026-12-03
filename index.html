@@ -5869,7 +5869,7 @@ function pageDash() {
   const idx = (typeof tkItems === "function" ? tkItems() : []);
   const idxCard = dhCard(t("dh_idx"), "#indices", t("nav_indices"), idx.length ? '<div class="dh-idx">' + idx.map((x) => dhIdxCard(x, false)).join("") + "</div>" : '<p class="muted small">' + esc(t("dh_loading")) + "</p>");
   const nwI = (typeof NW !== "undefined" && NW.data && NW.data.items) || [], br = typeof NW !== "undefined" && NW.brief && NW.brief.items && NW.brief.items[0];
-  const nwList = nwI.filter((x) => x.imp >= 2).slice(0, 4).map((x) => '<li><span class="tag ' + (x.sym ? "nw-sym" : "") + '"' + (x.sym ? ' dir="ltr"' : "") + ">" + esc(x.sym || x.topic || "") + '</span><span class="dh-nt" dir="' + (x.lang === "ar" ? "rtl" : "ltr") + '">' + esc(x.t) + '</span><a class="small" href="' + esc(nwLink(x.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(t("nw_more")) + " ↗</a></li>").join("");
+  const nwList = nwI.filter((x) => x.imp >= 2).slice(0, 4).map((x) => '<li><span class="tag ' + (x.sym ? "nw-sym" : "") + '"' + (x.sym ? ' dir="ltr"' : "") + ">" + esc(x.sym || x.topic || "") + '</span><span class="dh-nt" dir="' + nwDir(x) + '">' + esc(nwT(x)) + '</span><a class="small" href="' + esc(nwLink(x.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(t("nw_more")) + " ↗</a></li>").join("");
   const newsCard = dhCard(t("dh_news"), "#news", t("dh_news_all"), (br ? '<div class="dh-brief"><b>✦ ' + esc(br.h) + "</b>" + (br.s ? '<p class="small" style="margin:4px 0 0">' + esc(br.s) + "</p>" : "") + "</div>" : "") + (nwList ? '<ul class="dh-news">' + nwList + "</ul>" : '<p class="muted small">' + esc(t("dh_loading")) + "</p>"));
   let pfBody = '<p class="muted small">' + esc(t("dh_loading")) + "</p>";
   if (typeof DK !== "undefined" && DK.loaded) { try { const H = dkHoldings("SAR"), U = dkHoldings("USD"); pfBody = H.open.length || U.open.length ? (H.open.length ? '<b class="dh-big num">' + money(H.value, "SAR") + ' <small class="muted">SAR</small></b><span>' + dkSign(H.unreal) + (H.cost ? ' <span class="small">' + dkSign((H.unreal / H.cost) * 100, 1, "%") + "</span>" : "") + "</span>" : "") + (U.open.length ? '<b class="num">' + money(U.value, "USD") + "</b>" : "") + '<span class="small muted">' + esc(t("dh_pf_n").replace("{n}", H.open.length + U.open.length)) + "</span>" : '<p class="muted small">' + esc(t("dh_pf_none")) + "</p>"; } catch (e) { pfBody = ""; } }
@@ -6048,7 +6048,7 @@ const SN = { s: null, tr: false, trBusy: false, trErr: "" };
 const SN_TR = (() => { try { return JSON.parse(sessionStorage.getItem("meras.sntr") || "{}"); } catch (e) { return {}; } })();
 const SN_TR_IC = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c-.5 3-3 6-6 7M13 21l4-9 4 9M14.5 18h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 async function snTranslate(items) {
-  const todo = items.filter((x) => x.lang !== "ar" && !SN_TR[x.t]);
+  const todo = items.filter((x) => x.lang !== "ar" && !x.ar && !SN_TR[x.t]);
   if (!todo.length) return;
   if (typeof AI === "undefined" || !AI.key) { SN.trErr = t("sn_tr_key"); return; }
   SN.trBusy = true; SN.trErr = ""; snRender();
@@ -6098,9 +6098,9 @@ function snRender() {
   SN.wait = !loaded;
   const items = loaded ? snItems(s) : [];
   const webItems = typeof WN !== "undefined" && WN[s] && WN[s].v && WN[s].v.items ? WN[s].v.items : [];
-  const foreign = items.concat(webItems).some((x) => x.lang !== "ar");
+  const foreign = items.concat(webItems).some((x) => x.lang !== "ar" && !(S.lang === "ar" && x.ar));
   const head = (x) => {
-    const tr = SN.tr && x.lang !== "ar" && SN_TR[x.t];
+    const tr = x.lang !== "ar" && ((S.lang === "ar" && x.ar) || (SN.tr && SN_TR[x.t]));
     return tr ? '<p class="sn-t" dir="rtl">' + esc(tr) + '</p><p class="small muted sn-orig" dir="ltr">' + esc(x.t) + "</p>" : '<p class="sn-t" dir="' + (x.lang === "ar" ? "rtl" : "ltr") + '">' + esc(x.t) + "</p>";
   };
   const gLink = (x) => SN.tr && x.lang !== "ar" && !SN_TR[x.t] ? ' · <a class="small" href="https://translate.google.com/?sl=auto&tl=ar&op=translate&text=' + encodeURIComponent(x.t) + '" target="_blank" rel="noopener noreferrer">' + esc(t("sn_tr_g")) + " ↗</a>" : "";
@@ -9403,10 +9403,13 @@ function nwAgo(iso) {
 }
 function nwLink(url) { return /^https:\/\//.test(url || "") ? url : "#"; }
 function nwMore(url) { return '<a class="btn sm nw-more" href="' + esc(nwLink(url)) + '" target="_blank" rel="noopener noreferrer">' + esc(t("nw_more")) + " ↗</a>"; }
+/* العنوان المعروض: بالواجهة العربية نعرض الترجمة (حقل ar من news.json) إذا الخبر أصله إنجليزي */
+function nwT(x) { return S.lang === "ar" && x.ar ? x.ar : x.t; }
+function nwDir(x) { return x.lang === "ar" || (S.lang === "ar" && x.ar) ? "rtl" : "ltr"; }
 function nwItem(x) {
   const tag = x.sym ? '<span class="tag nw-sym" dir="ltr">' + esc(x.sym) + "</span>" + (x.nm && x.nm !== x.sym ? '<span class="small muted">' + esc(x.nm) + "</span>" : "") : x.topic ? '<span class="tag">' + esc(x.topic) + "</span>" : "";
   const hot = x.imp >= 3 ? '<span class="tag nw-hot">' + esc(t("nw_hot")) + "</span>" : "";
-  return '<article class="nw-card"><div class="nw-meta">' + hot + tag + '<span class="small muted">' + esc(x.src || "") + " · " + esc(nwAgo(x.at)) + '</span></div><h3 class="nw-title" dir="' + (x.lang === "ar" ? "rtl" : "ltr") + '">' + esc(x.t) + "</h3>" + nwMore(x.url) + "</article>";
+  return '<article class="nw-card"><div class="nw-meta">' + hot + tag + '<span class="small muted">' + esc(x.src || "") + " · " + esc(nwAgo(x.at)) + '</span></div><h3 class="nw-title" dir="' + nwDir(x) + '">' + esc(nwT(x)) + "</h3>" + nwMore(x.url) + "</article>";
 }
 function nwBrief() {
   const b = NW.brief; if (!b || !Array.isArray(b.items) || !b.items.length) return "";
@@ -11477,7 +11480,7 @@ function pageHome2() {
   const hi = '<div class="v2-hi"><h1>' + esc(t(v2Riyadh() < 12 ? "v2_hi_m" : "v2_hi_e")) + (name ? " " + esc(name.split(" ")[0]) : "") + ' <span class="tag ' + (v2Own() ? "v2-own" : "") + '">' + esc(t(v2Own() ? "v2_owner" : "v2_free")) + "</span>" + (v2Own() ? '<button class="v2-mapbtn" data-act="v2-map" aria-label="' + esc(t("pm_map")) + '" title="' + esc(t("pm_map")) + '">' + v2Ic("map", 18) + "<span>" + esc(t("pm_map")) + '</span><span aria-hidden="true">‹</span></button>' : "") + "</h1></div>";
   const search = '<button class="v2-search" data-act="sr-open"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>' + esc(t("v2_q")) + "</span></button>";
   const nwI = (typeof NW !== "undefined" && NW.data && NW.data.items) || [];
-  const news = v2Card(t("v2_news"), "#news", t("v2_news_all"), nwI.length ? '<ul class="v2-news v2-dots v2-short">' + nwI.filter((x) => x.imp >= 2).slice(0, 4).map((x) => '<li><a href="#news" data-nwgo="' + esc(x.t) + '" dir="' + (x.lang === "ar" ? "rtl" : "ltr") + '">' + esc(x.t) + "</a></li>").join("") + "</ul>" : '<p class="muted small">' + esc(t("v2_news_none")) + "</p>");
+  const news = v2Card(t("v2_news"), "#news", t("v2_news_all"), nwI.length ? '<ul class="v2-news v2-dots v2-short">' + nwI.filter((x) => x.imp >= 2).slice(0, 4).map((x) => '<li><a href="#news" data-nwgo="' + esc(x.t) + '" dir="' + nwDir(x) + '">' + esc(nwT(x)) + "</a></li>").join("") + "</ul>" : '<p class="muted small">' + esc(t("v2_news_none")) + "</p>");
   const td = today(), al = typeof ntItems === "function" ? ntItems().filter((i) => (i.date || "").slice(0, 10) === td).slice(0, 5) : [];
   const alerts = v2Card(t("v2_alerts"), "#nt", t("v2_alerts_all"), al.length ? '<ul class="v2-news">' + al.map((i) => "<li><span>" + esc(v2NtText(i)) + "</span></li>").join("") + "</ul>" : '<p class="muted small">' + esc(t("v2_alerts_none")) + "</p>");
   return '<div class="wrap v2-home"><div class="stack" style="padding-block:14px 40px;gap:14px">' + hi + search + '<div class="v2-grid"><div class="stack" style="gap:14px">' + v2BriefCard() + news + '</div><div class="stack" style="gap:14px">' + v2Now() + alerts + "</div></div></div></div>";

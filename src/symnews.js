@@ -11,7 +11,7 @@ const SN = { s: null, tr: false, trBusy: false, trErr: "" };
 const SN_TR = (() => { try { return JSON.parse(sessionStorage.getItem("meras.sntr") || "{}"); } catch (e) { return {}; } })();
 const SN_TR_IC = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c-.5 3-3 6-6 7M13 21l4-9 4 9M14.5 18h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 async function snTranslate(items) {
-  const todo = items.filter((x) => x.lang !== "ar" && !SN_TR[x.t]);
+  const todo = items.filter((x) => x.lang !== "ar" && !x.ar && !SN_TR[x.t]);
   if (!todo.length) return;
   if (typeof AI === "undefined" || !AI.key) { SN.trErr = t("sn_tr_key"); return; }
   SN.trBusy = true; SN.trErr = ""; snRender();
@@ -61,9 +61,9 @@ function snRender() {
   SN.wait = !loaded;
   const items = loaded ? snItems(s) : [];
   const webItems = typeof WN !== "undefined" && WN[s] && WN[s].v && WN[s].v.items ? WN[s].v.items : [];
-  const foreign = items.concat(webItems).some((x) => x.lang !== "ar");
+  const foreign = items.concat(webItems).some((x) => x.lang !== "ar" && !(S.lang === "ar" && x.ar));
   const head = (x) => {
-    const tr = SN.tr && x.lang !== "ar" && SN_TR[x.t];
+    const tr = x.lang !== "ar" && ((S.lang === "ar" && x.ar) || (SN.tr && SN_TR[x.t]));
     return tr ? '<p class="sn-t" dir="rtl">' + esc(tr) + '</p><p class="small muted sn-orig" dir="ltr">' + esc(x.t) + "</p>" : '<p class="sn-t" dir="' + (x.lang === "ar" ? "rtl" : "ltr") + '">' + esc(x.t) + "</p>";
   };
   const gLink = (x) => SN.tr && x.lang !== "ar" && !SN_TR[x.t] ? ' · <a class="small" href="https://translate.google.com/?sl=auto&tl=ar&op=translate&text=' + encodeURIComponent(x.t) + '" target="_blank" rel="noopener noreferrer">' + esc(t("sn_tr_g")) + " ↗</a>" : "";

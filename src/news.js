@@ -30,10 +30,13 @@ function nwAgo(iso) {
 }
 function nwLink(url) { return /^https:\/\//.test(url || "") ? url : "#"; }
 function nwMore(url) { return '<a class="btn sm nw-more" href="' + esc(nwLink(url)) + '" target="_blank" rel="noopener noreferrer">' + esc(t("nw_more")) + " ↗</a>"; }
+/* العنوان المعروض: بالواجهة العربية نعرض الترجمة (حقل ar من news.json) إذا الخبر أصله إنجليزي */
+function nwT(x) { return S.lang === "ar" && x.ar ? x.ar : x.t; }
+function nwDir(x) { return x.lang === "ar" || (S.lang === "ar" && x.ar) ? "rtl" : "ltr"; }
 function nwItem(x) {
   const tag = x.sym ? '<span class="tag nw-sym" dir="ltr">' + esc(x.sym) + "</span>" + (x.nm && x.nm !== x.sym ? '<span class="small muted">' + esc(x.nm) + "</span>" : "") : x.topic ? '<span class="tag">' + esc(x.topic) + "</span>" : "";
   const hot = x.imp >= 3 ? '<span class="tag nw-hot">' + esc(t("nw_hot")) + "</span>" : "";
-  return '<article class="nw-card"><div class="nw-meta">' + hot + tag + '<span class="small muted">' + esc(x.src || "") + " · " + esc(nwAgo(x.at)) + '</span></div><h3 class="nw-title" dir="' + (x.lang === "ar" ? "rtl" : "ltr") + '">' + esc(x.t) + "</h3>" + nwMore(x.url) + "</article>";
+  return '<article class="nw-card"><div class="nw-meta">' + hot + tag + '<span class="small muted">' + esc(x.src || "") + " · " + esc(nwAgo(x.at)) + '</span></div><h3 class="nw-title" dir="' + nwDir(x) + '">' + esc(nwT(x)) + "</h3>" + nwMore(x.url) + "</article>";
 }
 function nwBrief() {
   const b = NW.brief; if (!b || !Array.isArray(b.items) || !b.items.length) return "";
