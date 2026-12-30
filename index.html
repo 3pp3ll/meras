@@ -11831,18 +11831,21 @@ document.addEventListener("click", (e) => { const b = e.target.closest && e.targ
    نحاول نرجّع عرض الجوال، وإذا ما ضبط نطلّع تنبيه صغير يشرح كيف يطفيه. */
 (function desktopModeOnPhone() {
   try {
-    const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 600;
-    if (!phone || innerWidth < Math.min(screen.width, screen.height) * 1.6) return;
+    const small = Math.min(screen.width, screen.height);
+    const touchOnly = matchMedia("(pointer:coarse)").matches && !matchMedia("(hover:hover)").matches;
+    const deskMode = (navigator.maxTouchPoints || 0) > 0 && small < 600 && innerWidth >= small * 1.6;
+    const zoomedOut = touchOnly && innerWidth >= 900 && devicePixelRatio < 1.6;   // «تكبير الصفحة» في كروم مصغّر
+    if (!deskMode && !zoomedOut) return;
     const vp = document.querySelector('meta[name="viewport"]');
-    if (vp) vp.setAttribute("content", "width=" + Math.min(screen.width, screen.height) + ",initial-scale=1,viewport-fit=cover");
+    if (vp && deskMode) vp.setAttribute("content", "width=" + Math.min(screen.width, screen.height) + ",initial-scale=1,viewport-fit=cover");
     setTimeout(() => {
-      if (innerWidth < Math.min(screen.width, screen.height) * 1.6) return;
+      if (deskMode && !zoomedOut && innerWidth < small * 1.6) return;
       try { if (sessionStorage.getItem("meras.dmHint")) return; } catch (e) {}
       const ar = (document.documentElement.lang || "ar") === "ar";
       const bar = document.createElement("div");
       bar.setAttribute("role", "status");
       bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#1F3A5F;color:#fff;font:600 26px/1.6 system-ui,sans-serif;padding:18px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between;direction:" + (ar ? "rtl" : "ltr");
-      bar.innerHTML = "<span>" + (ar ? "الصفحة مفتوحة بوضع «إصدار سطح المكتب» عشان كذا تطلع صغيرة. من قائمة كروم (⋮) شيل علامة «إصدار سطح المكتب»، أو من إعدادات كروم ← إعدادات المواقع ← إصدار سطح المكتب." : "This page is open in Chrome's Desktop site mode, so it looks tiny. Untick “Desktop site” in Chrome's ⋮ menu.") + "</span>";
+      bar.innerHTML = "<span>" + (ar ? "الصفحة طالعة صغيرة لأن كروم مصغّرها. من إعدادات كروم ← تسهيل الاستخدام ← «تكبير/تصغير الصفحة» رجّعه 100% واحذف مراس من قائمة المواقع تحته، وتأكد إن «إصدار سطح المكتب» مطفي." : "This page looks tiny because Chrome is zooming it out. In Chrome Settings → Accessibility → Page zoom, set it back to 100% and remove this site, and make sure Desktop site is off.") + "</span>";
       const x = document.createElement("button"); x.textContent = "✕"; x.setAttribute("aria-label", ar ? "إغلاق" : "Close");
       x.style.cssText = "background:none;border:0;color:#fff;font-size:30px;cursor:pointer;padding:4px 10px";
       x.onclick = () => { bar.remove(); try { sessionStorage.setItem("meras.dmHint", "1"); } catch (e) {} };
