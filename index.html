@@ -11826,6 +11826,30 @@ V2_TABSET.sv = { h: "v2_saved", d: "v2_saved_d", items: [["saved", "sv_t"], ["my
 { const og = groupOf; groupOf = (r) => (["saved", "mycharts"].includes(r) ? "office" : og(r)); }
 
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest('[data-act="v2-why"]'); if (!b) return; e.preventDefault(); const li = b.closest("li"); const was = li.classList.contains("open"); li.parentElement.querySelectorAll("li.open").forEach((x) => x.classList.remove("open")); if (!was) li.classList.add("open"); });
+
+/* جوال مفتوح بوضع «إصدار سطح المكتب» في كروم: الصفحة تنرسم بعرض 980 وتصغر كلها.
+   نحاول نرجّع عرض الجوال، وإذا ما ضبط نطلّع تنبيه صغير يشرح كيف يطفيه. */
+(function desktopModeOnPhone() {
+  try {
+    const phone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 600;
+    if (!phone || innerWidth < Math.min(screen.width, screen.height) * 1.6) return;
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (vp) vp.setAttribute("content", "width=" + Math.min(screen.width, screen.height) + ",initial-scale=1,viewport-fit=cover");
+    setTimeout(() => {
+      if (innerWidth < Math.min(screen.width, screen.height) * 1.6) return;
+      try { if (sessionStorage.getItem("meras.dmHint")) return; } catch (e) {}
+      const ar = (document.documentElement.lang || "ar") === "ar";
+      const bar = document.createElement("div");
+      bar.setAttribute("role", "status");
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#1F3A5F;color:#fff;font:600 26px/1.6 system-ui,sans-serif;padding:18px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between;direction:" + (ar ? "rtl" : "ltr");
+      bar.innerHTML = "<span>" + (ar ? "الصفحة مفتوحة بوضع «إصدار سطح المكتب» عشان كذا تطلع صغيرة. من قائمة كروم (⋮) شيل علامة «إصدار سطح المكتب»، أو من إعدادات كروم ← إعدادات المواقع ← إصدار سطح المكتب." : "This page is open in Chrome's Desktop site mode, so it looks tiny. Untick “Desktop site” in Chrome's ⋮ menu.") + "</span>";
+      const x = document.createElement("button"); x.textContent = "✕"; x.setAttribute("aria-label", ar ? "إغلاق" : "Close");
+      x.style.cssText = "background:none;border:0;color:#fff;font-size:30px;cursor:pointer;padding:4px 10px";
+      x.onclick = () => { bar.remove(); try { sessionStorage.setItem("meras.dmHint", "1"); } catch (e) {} };
+      bar.appendChild(x); document.body.appendChild(bar);
+    }, 900);
+  } catch (e) {}
+})();
 /* ===== التشغيل ===== */
 lastRoute = route();
 render();
